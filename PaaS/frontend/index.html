@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini PaaS Deployment</title>
+  <style>
+    body { font-family: Arial; background: #f5f5f5; padding: 30px; }
+    .card { background: white; padding: 20px; max-width: 450px; margin: auto;
+            border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    input, select {
+      width: 100%; padding: 10px; margin-top: 8px; margin-bottom: 15px;
+    }
+    button {
+      padding: 10px; width: 100%; background: #007bff; color: white;
+      border: none; border-radius: 5px; cursor: pointer;
+    }
+    #result {
+      margin-top: 20px; padding: 10px; background: #eef; border-radius: 5px;
+      display:none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h2>Deploy an Application</h2>
+
+    <label>Machine Type</label>
+    <select id="vmType">
+      <option value="vm">VM</option>
+      <option value="lxc">LXC</option>
+    </select>
+
+    <label>Framework</label>
+    <select id="framework">
+      <option value="django">Django</option>
+      <option value="laravel">Laravel</option>
+      <option value="node">Node.js</option>
+    </select>
+
+    <label>GitHub Repository URL</label>
+    <input type="text" id="gitUrl" placeholder="https://github.com/user/repo">
+
+    <button onclick="deploy()">Deploy</button>
+
+    <div id="result"></div>
+  </div>
+
+<script>
+  async function deploy() {
+    const vmType = document.getElementById("vmType").value;
+    const framework = document.getElementById("framework").value;
+    const gitUrl = document.getElementById("gitUrl").value.trim();
+
+    // 🔴 Validation: Git URL must not be empty
+    if (gitUrl === "") {
+      alert("Please enter a GitHub repository URL.");
+      return;
+    }
+
+    // 🔴 Validation: URL must start with github.com
+    if (!gitUrl.startsWith("https://github.com/")) {
+      alert("Please enter a valid GitHub URL like: https://github.com/user/repo");
+      return;
+    }
+
+    const data = {
+      type: vmType,
+      framework: framework,
+      git: gitUrl
+    };
+
+    const response = await fetch("http://localhost:5000/deploy", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+
+    const res = await response.json();
+
+    const box = document.getElementById("result");
+    box.style.display = "block";
+    box.innerHTML = `
+      <b>Deployment Started!</b><br>
+      Task ID: ${res.task_id}<br>
+      <a href="http://localhost:5000/status/${res.task_id}" target="_blank">Check Status</a>
+    `;
+  }
+</script>
+
+</body>
+</html>
